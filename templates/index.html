@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dự đoán lương IT Việt Nam — Hybrid Ridge ML</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --pos: #16a34a;
+      --pos-bg: #dcfce7;
+      --neg: #dc2626;
+      --neg-bg: #fee2e2;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 24px 20px;
+    }
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .header h1 { margin: 0; font-size: 1.45rem; font-weight: 700; }
+    .header p { margin: 4px 0 0; color: #cbd5e1; font-size: 0.92rem; }
+    .meta-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 24px auto 40px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .preset-btn {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .preset-btn:hover { background: #dbeafe; }
+
+    .clear-btn {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .clear-btn:hover { background: #e2e8f0; color: #0f172a; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+    .field textarea { resize: vertical; min-height: 82px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 16px;
+      font-size: 0.88rem;
+      color: #334155;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .submit-btn:hover { background: var(--primary-hover); }
+
+    .error-box {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+
+    .result-hero {
+      background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .result-label { font-size: 0.85rem; color: #475569; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .result-value { font-size: 2.5rem; font-weight: 800; color: #1e3a8a; margin: 4px 0; }
+    .result-range { font-size: 0.96rem; color: #334155; font-weight: 600; }
+    .result-usd { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 600;
+    }
+    .badge.highlight { background: #dbeafe; color: #1d4ed8; }
+
+    .explain-section { margin-top: 18px; }
+    .explain-section h3 {
+      font-size: 0.9rem;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .explain-pos h3 { color: var(--pos); }
+    .explain-neg h3 { color: var(--neg); }
+
+    .factor-item { margin-bottom: 10px; }
+    .factor-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .factor-name { color: #1e293b; font-weight: 500; }
+    .factor-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .factor-val.pos { color: var(--pos); }
+    .factor-val.neg { color: var(--neg); }
+
+    .bar-track {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-fill.pos { background: var(--pos); }
+    .bar-fill.neg { background: var(--neg); }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty-state strong { display: block; color: #334155; font-size: 1.02rem; margin-bottom: 6px; }
+    .footnote {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <h1>Dự đoán mức lương IT Việt Nam</h1>
+        <p>Mô hình Hybrid ML (Tabular + TF-IDF) dùng RidgeCV trên dữ liệu TopCV</p>
+      </div>
+      <div class="meta-pill">MAE: 5.24 tr · R²: 0.688 · N = 586</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Cột trái: Form nhập JD -->
+    <section class="card">
+      <div class="card-title">
+        <span>Thông tin tin tuyển dụng (JD)</span>
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('ai_fresher')">Điền JD mẫu</button>
+          <button type="button" class="clear-btn" onclick="clearForm()">Xóa form</button>
+        </div>
+      </div>
+
+      {% if error_msg %}
+        <div class="error-box">{{ error_msg }}</div>
+      {% endif %}
+
+      <form method="POST" action="/">
+        <div class="field">
+          <label for="title">Tiêu đề công việc (Job Title) *</label>
+          <input type="text" id="title" name="title" value="{{ form_data.title }}" required placeholder="VD: Backend Engineer (Java / Microservices)" />
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="role_group">Nhóm vị trí (Role Group)</label>
+            <select id="role_group" name="role_group">
+              {% for val, label in options.role_group %}
+                <option value="{{ val }}" {% if form_data.role_group == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="seniority">Cấp bậc (Seniority)</label>
+            <select id="seniority" name="seniority">
+              {% for val, label in options.seniority %}
+                <option value="{{ val }}" {% if form_data.seniority == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="exp_years">Số năm kinh nghiệm</label>
+            <input type="number" id="exp_years" name="exp_years" step="0.25" min="0" max="20" value="{{ form_data.exp_years }}" placeholder="Để trống nếu không yêu cầu" />
+            <div class="hint">0 = không yêu cầu; 0.5 = dưới 1 năm; bỏ trống sẽ tự nội suy theo cấp bậc.</div>
+          </div>
+
+          <div class="field">
+            <label for="location_clean">Địa điểm làm việc</label>
+            <select id="location_clean" name="location_clean">
+              {% for val, label in options.location_clean %}
+                <option value="{{ val }}" {% if form_data.location_clean == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="company_size_clean">Quy mô công ty</label>
+            <select id="company_size_clean" name="company_size_clean">
+              {% for val, label in options.company_size_clean %}
+                <option value="{{ val }}" {% if form_data.company_size_clean == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="work_mode_clean">Hình thức làm việc</label>
+            <select id="work_mode_clean" name="work_mode_clean">
+              {% for val, label in options.work_mode_clean %}
+                <option value="{{ val }}" {% if form_data.work_mode_clean == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="education_clean">Yêu cầu học vấn</label>
+          <select id="education_clean" name="education_clean">
+            {% for val, label in options.education_clean %}
+              <option value="{{ val }}" {% if form_data.education_clean == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="is_multi_location" name="is_multi_location" {% if form_data.is_multi_location %}checked{% endif %} />
+          <span>Công ty tuyển dụng đồng thời tại nhiều địa điểm (VD: Hà Nội & TP.HCM)</span>
+        </label>
+
+        <div class="field">
+          <label for="skills">Thẻ kỹ năng / Công nghệ (Skills)</label>
+          <input type="text" id="skills" name="skills" value="{{ form_data.skills }}" placeholder="VD: Python, AWS, Docker, Kubernetes, SQL" />
+        </div>
+
+        <div class="field">
+          <label for="description">Mô tả công việc (Job Description)</label>
+          <textarea id="description" name="description" placeholder="Dán phần mô tả công việc từ JD...">{{ form_data.description }}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="requirements">Yêu cầu ứng viên (Requirements)</label>
+          <textarea id="requirements" name="requirements" placeholder="Dán phần yêu cầu ứng viên từ JD...">{{ form_data.requirements }}</textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">Dự đoán mức lương</button>
+      </form>
+    </section>
+
+    <!-- Cột phải: Kết quả & Giải thích -->
+    <section class="card">
+      <div class="card-title">
+        <span>Kết quả dự đoán & Giải thích mô hình</span>
+      </div>
+
+      {% if result %}
+        <div class="result-hero">
+          <div class="result-label">Mức lương ước lượng</div>
+          <div class="result-value">{{ result.pred }} triệu</div>
+          <div class="result-range">Khoảng tham khảo: {{ result.low }} – {{ result.high }} triệu VNĐ / tháng</div>
+          <div class="result-usd">(Tương đương khoảng ~{{ "{:,}".format(result.usd_approx) }} USD / tháng)</div>
+
+          <div class="badges">
+            <span class="badge">Mô tả: {{ result.desc_words }} từ</span>
+            <span class="badge">Yêu cầu: {{ result.req_words }} từ</span>
+            {% if result.is_english_jd %}
+              <span class="badge highlight">Tự động nhận diện: JD Tiếng Anh</span>
+            {% endif %}
+            {% if result.has_japanese_req %}
+              <span class="badge highlight">Tự động nhận diện: Yêu cầu Tiếng Nhật</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="explain-section explain-pos">
+          <h3>▲ Các yếu tố kéo lương LÊN (đóng góp trên thang √y)</h3>
+          {% for item in result.top_pos %}
+            <div class="factor-item">
+              <div class="factor-head">
+                <span class="factor-name">{{ item.label }}</span>
+                <span class="factor-val pos">+{{ "%.3f"|format(item.impact) }}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill pos" data-width="{{ item.bar_pct }}"></div>
+              </div>
+            </div>
+          {% else %}
+            <p class="hint">Không có yếu tố kéo lên đáng kể so với mức nền.</p>
+          {% endfor %}
+        </div>
+
+        <div class="explain-section explain-neg">
+          <h3>▼ Các yếu tố kéo lương XUỐNG (đóng góp trên thang √y)</h3>
+          {% for item in result.top_neg %}
+            <div class="factor-item">
+              <div class="factor-head">
+                <span class="factor-name">{{ item.label }}</span>
+                <span class="factor-val neg">{{ "%.3f"|format(item.impact) }}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill neg" data-width="{{ item.bar_pct }}"></div>
+              </div>
+            </div>
+          {% else %}
+            <p class="hint">Không có yếu tố kéo xuống đáng kể so với mức nền.</p>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <strong>Chưa có kết quả dự đoán</strong>
+          Nhấn <b>Điền JD mẫu</b> bên trái hoặc dán trực tiếp một JD từ TopCV, sau đó nhấn <b>Dự đoán mức lương</b> để xem ước lượng và phân tích trọng số từng yếu tố.
+        </div>
+      {% endif %}
+    </section>
+  </main>
+
+  <script id="presets-data" type="application/json">{{ presets | tojson }}</script>
+  <script>
+    const PRESETS = JSON.parse(document.getElementById("presets-data").textContent);
+
+    document.querySelectorAll(".bar-fill[data-width]").forEach((el) => {
+      el.style.width = `${el.dataset.width}%`;
+    });
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("title").value = p.title;
+      document.getElementById("exp_years").value = p.exp_years;
+      document.getElementById("role_group").value = p.role_group;
+      document.getElementById("seniority").value = p.seniority;
+      document.getElementById("location_clean").value = p.location_clean;
+      document.getElementById("company_size_clean").value = p.company_size_clean;
+      document.getElementById("education_clean").value = p.education_clean;
+      document.getElementById("work_mode_clean").value = p.work_mode_clean;
+      document.getElementById("is_multi_location").checked = Boolean(p.is_multi_location);
+      document.getElementById("skills").value = p.skills;
+      document.getElementById("description").value = p.description;
+      document.getElementById("requirements").value = p.requirements;
+    }
+
+    function clearForm() {
+      document.getElementById("title").value = "";
+      document.getElementById("exp_years").value = "";
+      document.getElementById("role_group").selectedIndex = 0;
+      document.getElementById("seniority").selectedIndex = 0;
+      document.getElementById("location_clean").selectedIndex = 0;
+      document.getElementById("company_size_clean").selectedIndex = 0;
+      document.getElementById("education_clean").selectedIndex = 0;
+      document.getElementById("work_mode_clean").selectedIndex = 0;
+      document.getElementById("is_multi_location").checked = false;
+      document.getElementById("skills").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("requirements").value = "";
+    }
+  </script>
+</body>
+</html>

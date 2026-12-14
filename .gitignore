@@ -1,0 +1,22 @@
+# Hồ sơ trình duyệt Playwright lúc crawl
+edge_profile/
+chrome_profile/
+
+# === Cache Python & Jupyter Notebook ===
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# === Cấu hình IDE & Hệ điều hành ===
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# === Biến môi trường & file nháp cá nhân ===
+.env
+*.log
+
+# Dữ liệu thô
+data/raw
